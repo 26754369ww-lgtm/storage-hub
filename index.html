@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小T同学的储物间 · 个人导航 & 笔记</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --sidebar-w: 230px;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+      --glass-blur: 10px;
+      --scrim-alpha: 0.30;
+      --card-alpha: 0.64;
+    }
+    [data-theme="dark"] {
+      --bg: #0b0f19;
+      --surface: #121829;
+      --surface-2: #1a2236;
+      --border: #222c45;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      transition: background 0.2s, color 0.2s;
+    }
+    body.has-wp {
+      --surface: rgba(255, 255, 255, var(--card-alpha));
+      --surface-2: rgba(241, 245, 249, 0.78);
+      --border: rgba(255, 255, 255, 0.45);
+    }
+    [data-theme="dark"] body.has-wp,
+    body.has-wp[data-theme="dark"] {
+      --surface: rgba(15, 23, 42, var(--card-alpha));
+      --surface-2: rgba(30, 41, 59, 0.68);
+      --border: rgba(148, 163, 184, 0.22);
+    }
+    #wpLayer {
+      position: fixed;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      z-index: -2;
+      transition: background-image 0.35s ease;
+    }
+    #wpScrim {
+      position: fixed;
+      inset: 0;
+      background: transparent;
+      z-index: -1;
+      transition: background 0.2s;
+    }
+    body.has-wp #wpScrim {
+      background: rgba(255, 255, 255, var(--scrim-alpha));
+    }
+    body.has-wp[data-theme="dark"] #wpScrim {
+      background: rgba(5, 10, 22, var(--scrim-alpha));
+    }
+    body.has-wp aside,
+    body.has-wp a.card,
+    body.has-wp div.card,
+    body.has-wp .search-box input,
+    body.has-wp .modal,
+    body.has-wp .wp-btn {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+    .wp-sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .wp-slider-item { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+    .wp-slider-item label { display: flex; justify-content: space-between; color: var(--text); font-weight: 600; }
+    .wp-slider-item input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .wp-apply-btn {
+      width: 100%;
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .wp-item.active .wp-apply-btn {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: min(460px, 100%);
+    }
+    .topbar-right .search-box { flex: 1; min-width: 210px; }
+    .wp-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+    .wp-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .wp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .wp-item {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--surface-2);
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .wp-item:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .wp-item.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .wp-thumb {
+      width: 100%;
+      height: 88px;
+      object-fit: cover;
+      display: block;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+    }
+    .wp-label {
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .wp-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    aside {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 22px 14px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    nav { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn-left { display: flex; align-items: center; gap: 9px; }
+    .nav-cnt {
+      font-size: 11px;
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .nav-btn.active .nav-cnt { background: var(--accent-soft); color: var(--accent); }
+
+    .aside-foot {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 26px 30px 60px;
+      max-width: 1220px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .hero h1 { font-size: 24px; font-weight: 700; }
+    .hero p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .search-box {
+      position: relative;
+      width: min(360px, 100%);
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 16px 10px 38px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      box-shadow: var(--shadow);
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-box span {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .section { margin-bottom: 28px; }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-count {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    a.card, div.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card-head { display: flex; align-items: center; gap: 9px; }
+    .card-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .card-title { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+    .card-desc { font-size: 12.5px; color: var(--muted); line-height: 1.48; flex: 1; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .tag {
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: min(720px, 100%);
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 26px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .modal-close {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .modal-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .modal-body { font-size: 14.5px; line-height: 1.8; white-space: pre-wrap; }
+
+    .empty {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 28px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    footer {
+      margin-top: 38px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      aside {
+        position: static;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      body { flex-direction: column; }
+      nav { flex-direction: row; flex-wrap: wrap; }
+      main { margin-left: 0; padding: 20px 16px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wpLayer"></div>
+  <div id="wpScrim"></div>
+  <aside>
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <div class="brand-title">小T同学的储物间</div>
+        <div class="brand-sub">个人导航 · 网盘 · 笔记</div>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="aside-foot">
+      <span id="totalStat">已收录 -- 项</span>
+      <button class="theme-btn" id="themeBtn">🌙 暗色</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="hero">
+        <h1 id="pageTitle">全部收录</h1>
+        <p>已同步浏览器收藏夹 + 阿虚同学严选资源 + 我的云端服务与笔记</p>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box">
+          <span>🔍</span>
+          <input id="searchInput" type="search" placeholder="搜网站、工具、AI、四六级、阿虚、笔记…" />
+        </div>
+        <button class="wp-btn" id="wpOpenBtn">🖼️ 切换壁纸</button>
+      </div>
+    </div>
+
+    <div id="content"></div>
+
+    <footer>
+      <span>小T同学的储物间 · 私人自留地</span>
+      <span>部署于 Google Cloud · Nginx + Alist + FreshRSS</span>
+    </footer>
+  </main>
+
+  <div class="modal-mask" id="modalMask">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="modalTitle"></h2>
+          <div class="modal-meta" id="modalMeta"></div>
+        </div>
+        <button class="modal-close" id="modalClose">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="wpMask">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2>🖼️ 切换壁纸</h2>
+          <div class="modal-meta">来自你 D 盘 Wallpaper Engine 的精选壁纸，支持随时切换并自动记住</div>
+        </div>
+        <button class="modal-close" id="wpClose">×</button>
+      </div>
+      <div class="wp-actions">
+        <button class="theme-btn" id="wpRandomBtn">🎲 随机一张</button>
+        <button class="theme-btn" id="wpLocalBtn">📁 本地选图</button>
+        <button class="theme-btn" id="wpResetGlassBtn">↩️ 重置玻璃参数</button>
+        <input type="file" id="wpFileInput" accept="image/*" style="display:none" />
+      </div>
+      <div class="wp-sliders">
+        <div class="wp-slider-item">
+          <label><span>毛玻璃模糊</span><span id="blurVal">10px</span></label>
+          <input type="range" id="blurRange" min="0" max="24" step="1" value="10" />
+        </div>
+        <div class="wp-slider-item">
+          <label><span>背景遮罩</span><span id="scrimVal">30%</span></label>
+          <input type="range" id="scrimRange" min="0" max="75" step="1" value="30" />
+        </div>
+        <div class="wp-slider-item">
+          <label><span>卡片不透明度</span><span id="cardVal">64%</span></label>
+          <input type="range" id="cardRange" min="30" max="95" step="1" value="64" />
+        </div>
+      </div>
+      <div class="wp-grid" id="wpGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { id: "all", icon: "🏠", name: "全部收录" },
+      { id: "cloud", icon: "☁️", name: "我的云端服务" },
+      { id: "ai", icon: "🧠", name: "AI 与大模型" },
+      { id: "study", icon: "📚", name: "学习与四六级" },
+      { id: "tools", icon: "🧰", name: "工具与软件" },
+      { id: "axu", icon: "📦", name: "阿虚严选 & 导航" },
+      { id: "fun", icon: "🎮", name: "游戏与二次元" },
+      { id: "robotics", icon: "🤖", name: "机器人与专业" },
+      { id: "notes", icon: "📝", name: "博客与笔记" },
+    ];
+
+    const ITEMS = [
+      // 我的云端服务
+      { cat: "cloud", icon: "📂", title: "Alist 聚合网盘", desc: "统一挂载夸克、阿里、百度、Google Drive，无广告浏览与分享。", url: "/pan/", tags: ["自建", "网盘"] },
+      { cat: "cloud", icon: "🔵", title: "夸克网盘", desc: "常用主力网盘网页端，可挂载进 Alist。", url: "https://pan.quark.cn/", tags: ["新标签", "网盘"] },
+      { cat: "cloud", icon: "📰", title: "FreshRSS 阅读器", desc: "订阅自己关心的博客与技术源，告别算法推荐。", url: "/rss/", tags: ["自建", "RSS"] },
+      { cat: "cloud", icon: "🛰️", title: "FlClash 节点说明", desc: "东京 Premium（~92ms）与美西永久免费机（Hysteria2）使用记录。", tags: ["自建", "代理"], noteId: "note-proxy" },
+      { cat: "cloud", icon: "📧", title: "Gmail 谷歌邮箱", desc: "Google 账号收件箱与服务通知。", url: "https://mail.google.com/mail/u/0/?hl=zh-CN#inbox", tags: ["收藏", "邮箱"] },
+      { cat: "cloud", icon: "🗺️", title: "Google 地图", desc: "谷歌地图网页版。", url: "https://maps.google.com/", tags: ["收藏"] },
+
+      // AI 与大模型（来自收藏夹 + 常用）
+      { cat: "ai", icon: "💬", title: "ChatGPT", desc: "日常问答、代码调试、写作辅助入口。", url: "https://chatgpt.com/", tags: ["收藏", "AI"] },
+      { cat: "ai", icon: "✨", title: "谷歌 Gemini", desc: "Gemini 官方对话网页端。", url: "https://gemini.google.com/app?pli=1", tags: ["收藏", "Gemini"] },
+      { cat: "ai", icon: "🔑", title: "Google AI Studio API", desc: "快速调试 Gemini 提示词与管理 API 密钥。", url: "https://aistudio.google.com/api-keys", tags: ["收藏", "API"] },
+      { cat: "ai", icon: "🎬", title: "Google Flow", desc: "AI 视频、图像与创意工具工作台。", url: "https://flow.google.com/?pli=1", tags: ["收藏", "创作"] },
+      { cat: "ai", icon: "☁️", title: "Google Cloud 控制台", desc: "管理 Vertex AI（$300 赠金）、配额、预算与云服务器。", url: "https://console.cloud.google.com/agent-platform/overview?authuser=1&organizationId=319521845163&project=orca-api-519017&supportedpurview=project", tags: ["收藏", "GCP"] },
+      { cat: "ai", icon: "🐳", title: "DeepSeek", desc: "深度求索官方对话入口。", url: "https://www.deepseek.com/", tags: ["收藏", "AI"] },
+      { cat: "ai", icon: "📊", title: "DeepSeek 开放平台", desc: "查看 DeepSeek API 用量与余额。", url: "https://platform.deepseek.com/usage", tags: ["收藏", "API"] },
+      { cat: "ai", icon: "🧩", title: "dsh-market 插件市场", desc: "DeepSeek Harness 插件市场。", url: "https://dshmarket.com/zh/", tags: ["收藏", "插件"] },
+      { cat: "ai", icon: "🛠️", title: "dsh-ops 工具包", desc: "DSH 底层操作工具包，减少 Token 消耗与耗时。", url: "https://github.com/T-Auto/dsh-ops", tags: ["收藏", "GitHub"] },
+      { cat: "ai", icon: "🍀", title: "幸运可乐 AI 平台", desc: "支持写简历与多种 AI 工具。", url: "https://luckycola.com.cn/public/dist/#/", tags: ["收藏", "简历"] },
+      { cat: "ai", icon: "🎨", title: "小说批量生图脚本", desc: "本机 D:\\Tools\\gcp-media-tools\\run_batch.cmd。", tags: ["本机脚本", "生图"], noteId: "note-ai-novel" },
+      { cat: "ai", icon: "💳", title: "AICDKS 代充比价", desc: "ChatGPT / Gemini / Claude 成品号与代充比价。", url: "https://aicdks.com/", tags: ["收藏", "订阅"] },
+      { cat: "ai", icon: "🩷", title: "PinkCard", desc: "AI 订阅海外礼品卡入口。", url: "https://pinkcard.cc/", tags: ["收藏", "订阅"] },
+      { cat: "ai", icon: "🌙", title: "Kimi 智能助手", desc: "阿虚常推：超长文档阅读与中文问答。", url: "https://kimi.moonshot.cn/", tags: ["阿虚推荐", "AI"] },
+      { cat: "ai", icon: "🔎", title: "秘塔 AI 搜索", desc: "阿虚常推：无广告直达答案与脑图总结。", url: "https://metaso.cn/", tags: ["阿虚推荐", "搜索"] },
+
+      // 学习与四六级
+      { cat: "study", icon: "📖", title: "学习通", desc: "超星学习通课程与作业管理。", url: "https://v1.chaoxing.com/manage?ws=1", tags: ["收藏", "课程"] },
+      { cat: "study", icon: "📝", title: "CET-4 在线真题", desc: "pastpapers 英语四级历年真题。", url: "https://pastpapers.cn/cet-4/", tags: ["收藏", "四级"] },
+      { cat: "study", icon: "🎓", title: "WeHUSTER 四级真题", desc: "大学英语四级考试真题。", url: "https://www.wehuster.com/cet4", tags: ["收藏", "四级"] },
+      { cat: "study", icon: "📘", title: "CET通 六级真题", desc: "2025年12月第2套英语六级真题。", url: "https://www.cettong.cn/library/cet6/2025_12_2", tags: ["收藏", "六级"] },
+      { cat: "study", icon: "🎧", title: "WeHUSTER 六级真题", desc: "2026年06月六级真题第1套（含听力）。", url: "https://www.wehuster.com/cet6/cet6_2026_06_1", tags: ["收藏", "六级"] },
+      { cat: "study", icon: "📚", title: "Z-Library 下载入口", desc: "极客应用整理的正版 ZLibrary 客户端入口。", url: "https://www.gy328.com/app/zlibrary/", tags: ["收藏", "电子书"] },
+      { cat: "study", icon: "🔬", title: "中国知网 (CNKI)", desc: "学术论文、期刊文献与毕业设计检索。", url: "https://www.cnki.net/", tags: ["新标签", "论文"] },
+      { cat: "study", icon: "📕", title: "Anna's Archive", desc: "阿虚常推：全球最大免费电子书与论文搜索引擎。", url: "https://annas-archive.org/", tags: ["阿虚推荐", "电子书"] },
+      { cat: "study", icon: "📊", title: "第一 PPT", desc: "免费 PPT 模板下载。", url: "https://www.1ppt.com/", tags: ["收藏", "PPT"] },
+      { cat: "study", icon: "✨", title: "HiPPTER PPT 导航", desc: "PPT 模板、图表与设计素材免费导航。", url: "https://www.hippter.com/", tags: ["收藏", "PPT"] },
+      { cat: "study", icon: "💼", title: "逼格 PPT", desc: "高质量简洁风 PPT 模板。", url: "http://www.tretars.com/page/2", tags: ["收藏", "PPT"] },
+      { cat: "study", icon: "📄", title: "免费简历模板", desc: "站长素材免费个人简历模板。", url: "https://sc.chinaz.com/jianli/free.html", tags: ["收藏", "简历"] },
+      { cat: "study", icon: "🗂️", title: "Draw.io 流程图", desc: "免费在线画架构图、流程图、框图神器。", url: "https://app.diagrams.net/", tags: ["收藏", "效率"] },
+
+      // 工具与软件（来自收藏夹 + 阿虚常推装机工具）
+      { cat: "tools", icon: "🐙", title: "GitHub", desc: "代码托管与开源项目库。", url: "https://github.com/", tags: ["收藏", "代码"] },
+      { cat: "tools", icon: "🎁", title: "GitHub 学生包", desc: "免费领 .me / .tech 域名与正版开发工具。", url: "https://education.github.com/pack", tags: ["学生福利"] },
+      { cat: "tools", icon: "🚀", title: "GitHub 加速代理", desc: "快速下载 GitHub 文件与 Release。", url: "https://gh-proxy.com/", tags: ["收藏", "加速"] },
+      { cat: "tools", icon: "📶", title: "测速网", desc: "在线宽带与网络延迟测速。", url: "https://www.speedtest.cn/", tags: ["新标签", "测速"] },
+      { cat: "tools", icon: "🖼️", title: "RevizePic 画质增强", desc: "免费在线图像画质增强（16种功能）。", url: "https://revizepic.toolooz.com/", tags: ["收藏", "图片"] },
+      { cat: "tools", icon: "🔄", title: "FreeConvert 格式转换", desc: "在线 JPG / 图片 / 视频格式转换。", url: "https://www.freeconvert.com/zh/jpg-converter", tags: ["收藏", "转换"] },
+      { cat: "tools", icon: "⬇️", title: "网盘快速下载", desc: "多网盘直链解析下载工具。", url: "https://lz.qaiu.top/", tags: ["收藏", "网盘"] },
+      { cat: "tools", icon: "📦", title: "极客应用软件库", desc: "免费软件下载网站合集。", url: "https://www.gy328.com/appbox/", tags: ["收藏", "软件"] },
+      { cat: "tools", icon: "🛡️", title: "吾爱破解移动安全区", desc: "技术交流与软件工具论坛。", url: "https://www.52pojie.cn/forum-65-1.html", tags: ["收藏", "论坛"] },
+      { cat: "tools", icon: "🌐", title: "Shifter 免费网页代理", desc: "支持多国线路临时网页浏览。", url: "https://shifter.io/cn/web-proxy", tags: ["收藏", "代理"] },
+      { cat: "tools", icon: "📍", title: "MockAddress 美国地址", desc: "生成测试用美国地址、邮编与电话。", url: "https://mockaddress.com/usa-address/", tags: ["收藏", "工具"] },
+      { cat: "tools", icon: "📱", title: "TextVerified", desc: "美国短信接码验证。", url: "https://app.textverified.com/verifications", tags: ["收藏", "工具"] },
+      { cat: "tools", icon: "🛰️", title: "机场查免费节点", desc: "免费机场节点每日更新。", url: "https://www.jichangcha.com/free-node/", tags: ["收藏", "节点"] },
+      { cat: "tools", icon: "⚡", title: "GUI.for.Clash 节点", desc: "免费 Clash 节点参考。", url: "https://guiforclash.com/free-node/", tags: ["收藏", "节点"] },
+      { cat: "tools", icon: "🔍", title: "Everything", desc: "阿虚必备：Windows 毫秒级本地文件搜索。", url: "https://www.voidtools.com/zh-cn/", tags: ["阿虚推荐", "装机"] },
+      { cat: "tools", icon: "🧹", title: "Geek Uninstaller", desc: "阿虚必备：单文件强力卸载与残留清理。", url: "https://geekuninstaller.com/", tags: ["阿虚推荐", "装机"] },
+      { cat: "tools", icon: "📡", title: "LocalSend", desc: "阿虚必备：手机/电脑局域网高速互传神器。", url: "https://localsend.org/zh-CN", tags: ["阿虚推荐", "传输"] },
+      { cat: "tools", icon: "📑", title: "PDF24 Tools", desc: "阿虚必备：免费无水印在线 PDF 合并/压缩/转换。", url: "https://tools.pdf24.org/zh/", tags: ["阿虚推荐", "PDF"] },
+      { cat: "tools", icon: "✂️", title: "Remove.bg", desc: "阿虚推荐：一键 AI 智能抠图去背景。", url: "https://www.remove.bg/zh", tags: ["阿虚推荐", "图片"] },
+      { cat: "tools", icon: "🗜️", title: "TinyPNG", desc: "阿虚推荐：无损级图片批量压缩。", url: "https://tinypng.com/", tags: ["阿虚推荐", "图片"] },
+      { cat: "tools", icon: "🎬", title: "PotPlayer", desc: "阿虚必备：Windows 最强本地视频播放器。", url: "https://potplayer.daum.net/", tags: ["阿虚推荐", "装机"] },
+
+      // 阿虚严选 & 导航合集
+      { cat: "axu", icon: "🏠", title: "阿虚同学的储物间", desc: "做最好的互联网资源导航（官方主站）。", url: "https://axutongxue.net/", tags: ["收藏", "阿虚"] },
+      { cat: "axu", icon: "🚪", title: "阿虚同学备用入口", desc: "极客应用整理的阿虚同学主页入口。", url: "https://www.gy328.com/sites/axutongxue/", tags: ["收藏", "阿虚"] },
+      { cat: "axu", icon: "🌟", title: "星塔导航", desc: "清新实用的综合导航站。", url: "https://www.medfav.com/webnav/", tags: ["收藏", "导航"] },
+      { cat: "axu", icon: "🧭", title: "Noise 导航", desc: "收录值得珍藏的宝藏网站。", url: "https://www.noisedh.cn/#f0e1e94336ab80488a6ec29592e18934", tags: ["收藏", "导航"] },
+      { cat: "axu", icon: "🎁", title: "下次一定", desc: "宝藏免费工具与资源合集。", url: "https://www.iiice.cn/", tags: ["收藏", "导航"] },
+      { cat: "axu", icon: "🐉", title: "龙轩导航", desc: "做个有用的导航。", url: "http://ilxdh.com/cat/173", tags: ["收藏", "导航"] },
+      { cat: "axu", icon: "💎", title: "硬核指南", desc: "够高清才是真硬核！影视/资源聚合。", url: "https://yinghezhinan.com/", tags: ["收藏", "影视"] },
+      { cat: "axu", icon: "📘", title: "菜鸟教程", desc: "阿虚常推：编程与 Linux 入门速查手册。", url: "https://www.runoob.com/", tags: ["阿虚推荐", "编程"] },
+
+      // 游戏与二次元
+      { cat: "fun", icon: "📺", title: "哔哩哔哩", desc: "教程视频、AI 动态与日常娱乐。", url: "https://www.bilibili.com/", tags: ["收藏", "视频"] },
+      { cat: "fun", icon: "▶️", title: "YouTube", desc: "海外视频与技术教程。", url: "https://youtube.com/", tags: ["收藏", "视频"] },
+      { cat: "fun", icon: "🎵", title: "抖音", desc: "短视频网页版。", url: "https://www.douyin.com/?recommend=1", tags: ["收藏", "视频"] },
+      { cat: "fun", icon: "🐦", title: "X (Twitter)", desc: "AI 前沿资讯与动态。", url: "https://x.com/home", tags: ["收藏", "社交"] },
+      { cat: "fun", icon: "💡", title: "知乎", desc: "问答社区、教程攻略与经验分享。", url: "https://www.zhihu.com/", tags: ["新标签", "社区"] },
+      { cat: "fun", icon: "🕹️", title: "Steam", desc: "PC 游戏商店与游戏库。", url: "https://store.steampowered.com/", tags: ["新标签", "游戏"] },
+      { cat: "fun", icon: "🎨", title: "Pixiv", desc: "插画、漫画、小说作品交流（中文）。", url: "https://www.pixiv.net/?lang=zh", tags: ["收藏", "插画"] },
+      { cat: "fun", icon: "🥔", title: "土豆史诗", desc: "B站小游戏玩具。", url: "https://www.bilibili.com/toy/potatoepic", tags: ["收藏", "小游戏"] },
+      { cat: "fun", icon: "🧩", title: "Nexus Mods", desc: "全球最大单机游戏 Mod 社区。", url: "https://www.nexusmods.com/", tags: ["收藏", "游戏"] },
+      { cat: "fun", icon: "⛏️", title: "BBSMC 模组包", desc: "我的世界模组包/整合包。", url: "https://bbsmc.net/modpacks", tags: ["收藏", "MC"] },
+      { cat: "fun", icon: "👕", title: "LittleSkin", desc: "我的世界皮肤站。", url: "https://littleskin.cn/user", tags: ["收藏", "MC"] },
+      { cat: "fun", icon: "🎮", title: "XDGAME", desc: "单机游戏试玩与正版推荐。", url: "https://www.xdgame.com/", tags: ["收藏", "游戏"] },
+      { cat: "fun", icon: "💾", title: "乐赏 GBT 网盘", desc: "游戏资源网盘。", url: "https://pan.gbtgame.me/", tags: ["收藏", "资源"] },
+      { cat: "fun", icon: "🐑", title: "flysheep 资源避难所", desc: "二次元风格免费下载站。", url: "https://www.flysheep6.com/", tags: ["收藏", "二次元"] },
+      { cat: "fun", icon: "🌸", title: "萌研社", desc: "二次元技术社区。", url: "http://www.pcmoe.net/", tags: ["收藏", "二次元"] },
+      { cat: "fun", icon: "📸", title: "次元岛 Cosplay", desc: "Cosplay 图片与社区平台。", url: "http://www.cosplay8.com/index.html", tags: ["收藏", "二次元"] },
+
+      // 机器人与专业
+      { cat: "robotics", icon: "👁️", title: "HALCON 文档", desc: "工业视觉图像处理算子查阅与实验参考。", url: "https://www.mvtec.com/doc/halcon/", tags: ["视觉", "专业"] },
+      { cat: "robotics", icon: "🦾", title: "ROS 官方文档", desc: "机器人操作系统教程、TF 与仿真。", url: "https://docs.ros.org/", tags: ["ROS", "专业"] },
+      { cat: "robotics", icon: "🔌", title: "ST / STM32 资源", desc: "STM32CubeMX、HAL 库与芯片手册。", url: "https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html", tags: ["STM32", "专业"] },
+    ];
+
+    const NOTES = [
+      {
+        id: "note-welcome",
+        icon: "🎉",
+        title: "欢迎来到小T同学的储物间",
+        date: "2026-12-28",
+        tags: ["建站", "记录"],
+        summary: "已自动导入 Edge / Chrome 浏览器收藏夹 + 阿虚同学经典效率工具与导航。",
+        body: `这个站点托管在 Google Cloud 美西永久免费机（e2-micro, us-west1）上：
+• 首页导航 & 实时搜索：共收录云端服务、浏览器收藏夹、阿虚严选工具与专业文档。
+• /pan/ — Alist 聚合网盘：统一挂载各大网盘，无广告浏览和分享资料。
+• /rss/ — FreshRSS 阅读器：订阅自己想看的博客与技术源。
+
+以后想新增链接或写新文章，编辑本地：
+D:\\Tools\\gcp-server\\storage-hub\\index.html
+然后双击 deploy.cmd 就能一键更新上线！`
+      },
+      {
+        id: "note-ai-novel",
+        icon: "📚",
+        title: "AI 小说与 $300 赠金接线清单",
+        date: "2026-12-28",
+        tags: ["AI", "Vertex AI"],
+        summary: "记录本地 Vertex AI 代理、Biz Novel Studio 和批量生图工具路径。",
+        body: `项目：orca-api-519017（Google Cloud $300 赠金，2027-03-29 到期）
+
+1. 本地转发代理：D:\\Tools\\vertex-proxy\\vertex_proxy.py
+   • 地址：http://127.0.0.1:8787/v1（输出上限 65536 + SSL 断连自动重试）
+   • 模型：google/gemini-3-flash-preview、google/gemini-3.5-flash
+
+2. 批量生图（小说封面/立绘/插画）：
+   • 脚本：D:\\Tools\\gcp-media-tools\\gen_images.py
+   • 提示词：D:\\Tools\\gcp-media-tools\\prompts.txt
+   • 双击运行：D:\\Tools\\gcp-media-tools\\run_batch.cmd
+   • 输出：D:\\NovelAssets\\images\\
+
+3. 定时提醒：
+   • 2027-01-04 10:00：重试申请 Claude 配额（anthropic-claude-sonnet-4-6）
+   • 2027-03-25 10:00：自动删除收费的东京机 gcp-tokyo`
+      },
+      {
+        id: "note-proxy",
+        icon: "🛰️",
+        title: "双服务器分工与 FlClash 节点说明",
+        date: "2026-12-28",
+        tags: ["服务器", "运维"],
+        summary: "美西机负责长期免费托管，东京 Premium 负责高速备用。",
+        body: `• gcp-us-west（34.4.241.225 / us-west1-b）
+  配置：e2-micro / Debian 12 / 20GB 标准盘 / Standard 网络
+  用途：长期永久免费底座，托管本储物间 + Alist + FreshRSS + 美国备用节点
+
+• gcp-tokyo（104.198.93.12 / asia-northeast1-b）
+  配置：e2-micro / Debian 12 / 10GB 标准盘 / Premium 骨干网（~92ms 零丢包）
+  用途：高速主力/备用节点（2027-03-25 到期前自动删除）
+
+本地 FlClash 配置文件：
+D:\\Tools\\gcp-server\\gcp-hy2-flclash.yaml`
+      },
+    ];
+
+    const navEl = document.getElementById("nav");
+    const contentEl = document.getElementById("content");
+    const pageTitleEl = document.getElementById("pageTitle");
+    const searchInput = document.getElementById("searchInput");
+    const themeBtn = document.getElementById("themeBtn");
+    const modalMask = document.getElementById("modalMask");
+    document.getElementById("totalStat").textContent = `已收录 ${ITEMS.length + NOTES.length} 项`;
+
+    let currentCat = "all";
+    let keyword = "";
+
+    function openNote(id) {
+      const note = NOTES.find(n => n.id === id);
+      if (!note) return;
+      document.getElementById("modalTitle").textContent = `${note.icon} ${note.title}`;
+      document.getElementById("modalMeta").textContent = `发布日期：${note.date} · ${note.tags.join(" / ")}`;
+      document.getElementById("modalBody").textContent = note.body;
+      modalMask.classList.add("open");
+    }
+    document.getElementById("modalClose").onclick = () => modalMask.classList.remove("open");
+    modalMask.onclick = e => { if (e.target === modalMask) modalMask.classList.remove("open"); };
+
+    function countCat(id) {
+      if (id === "all") return ITEMS.length + NOTES.length;
+      if (id === "notes") return NOTES.length;
+      return ITEMS.filter(i => i.cat === id).length;
+    }
+
+    function renderNav() {
+      navEl.innerHTML = CATEGORIES.map(c =>
+        `<button class="nav-btn ${currentCat === c.id ? "active" : ""}" data-cat="${c.id}">
+          <span class="nav-btn-left"><span>${c.icon}</span><span>${c.name}</span></span>
+          <span class="nav-cnt">${countCat(c.id)}</span>
+        </button>`
+      ).join("");
+      navEl.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.onclick = () => {
+          currentCat = btn.dataset.cat;
+          renderNav();
+          renderContent();
+        };
+      });
+    }
+
+    function matches(text) {
+      if (!keyword) return true;
+      return text.toLowerCase().includes(keyword.toLowerCase());
+    }
+
+    function renderCard(item) {
+      const tags = (item.tags || []).map(t => `<span class="tag">${t}</span>`).join("");
+      const inner = `
+        <div class="card-head">
+          <div class="card-icon">${item.icon}</div>
+          <div class="card-title">${item.title}</div>
+        </div>
+        <div class="card-desc">${item.desc}</div>
+        <div class="tags">${tags}</div>
+      `;
+      if (item.url) {
+        const ext = item.url.startsWith("http") ? ' target="_blank" rel="noopener"' : "";
+        return `<a class="card" href="${item.url}"${ext}>${inner}</a>`;
+      }
+      return `<div class="card" onclick="openNote('${item.noteId}')">${inner}</div>`;
+    }
+
+    function renderContent() {
+      const activeObj = CATEGORIES.find(c => c.id === currentCat);
+      pageTitleEl.textContent = keyword ? `搜索：${keyword}` : activeObj.name;
+
+      let html = "";
+      const catsToShow = currentCat === "all"
+        ? CATEGORIES.filter(c => c.id !== "all")
+        : CATEGORIES.filter(c => c.id === currentCat);
+
+      catsToShow.forEach(c => {
+        if (c.id === "notes") {
+          const filtered = NOTES.filter(n => matches(`${n.title} ${n.summary} ${n.body} ${n.tags.join(" ")}`));
+          if (!filtered.length) return;
+          html += `<section class="section">
+            <div class="section-title">${c.icon} ${c.name} <span class="section-count">${filtered.length}</span></div>
+            <div class="grid">
+              ${filtered.map(n => `
+                <div class="card" onclick="openNote('${n.id}')">
+                  <div class="card-head">
+                    <div class="card-icon">${n.icon}</div>
+                    <div class="card-title">${n.title}</div>
+                  </div>
+                  <div class="card-desc">${n.summary}</div>
+                  <div class="tags"><span class="tag">${n.date}</span>${n.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+                </div>
+              `).join("")}
+            </div>
+          </section>`;
+        } else {
+          const filtered = ITEMS.filter(i => i.cat === c.id && matches(`${i.title} ${i.desc} ${(i.tags||[]).join(" ")}`));
+          if (!filtered.length) return;
+          html += `<section class="section">
+            <div class="section-title">${c.icon} ${c.name} <span class="section-count">${filtered.length}</span></div>
+            <div class="grid">${filtered.map(renderCard).join("")}</div>
+          </section>`;
+        }
+      });
+
+      contentEl.innerHTML = html || `<div class="empty">没有找到匹配「${keyword}」的内容</div>`;
+    }
+
+    searchInput.addEventListener("input", e => {
+      keyword = e.target.value.trim();
+      renderContent();
+    });
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      document.body.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "☀️ 亮色" : "🌙 暗色";
+      localStorage.setItem("hub_theme", t);
+    }
+    const savedTheme = localStorage.getItem("hub_theme") || "dark";
+    applyTheme(savedTheme);
+    themeBtn.onclick = () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    };
+
+    // Wallpaper switcher (1080p/1440p HD frames extracted from user's WE MP4 library)
+    const WALLPAPERS = [
+      { id: "none", name: "纯色默认", tag: "极简", url: "" },
+      { id: "zanni", name: "鸣潮 · 赞妮", tag: "1080P", url: "./wallpapers/zanni.jpg" },
+      { id: "gemini-hakimi", name: "Gemini娘哈基米", tag: "1440P", url: "./wallpapers/gemini-hakimi.jpg" },
+      { id: "miku-aniluoty", name: "初音 · AniLuoty", tag: "1080P", url: "./wallpapers/miku-aniluoty.jpg" },
+      { id: "genglanying-hd", name: "明日方舟 · 更阑影", tag: "1080P", url: "./wallpapers/genglanying-hd.jpg" },
+      { id: "deepseek-whale-hd", name: "DeepSeek 大肥鱼", tag: "1080P", url: "./wallpapers/deepseek-whale-hd.jpg" },
+      { id: "elden-stars-hd", name: "艾尔登法环 · 群星", tag: "1080P", url: "./wallpapers/elden-stars-hd.jpg" },
+      { id: "arkria-hd", name: "Arkria 4K", tag: "1080P", url: "./wallpapers/arkria-hd.jpg" },
+      { id: "ayaka-hd", name: "神里绫华", tag: "超宽屏", url: "./wallpapers/ayaka-hd.jpg" },
+    ];
+    const wpLayer = document.getElementById("wpLayer");
+    const wpMask = document.getElementById("wpMask");
+    const wpGrid = document.getElementById("wpGrid");
+    let currentWpId = localStorage.getItem("hub_wp_id_v2") || "zanni";
+
+    const blurRange = document.getElementById("blurRange");
+    const scrimRange = document.getElementById("scrimRange");
+    const cardRange = document.getElementById("cardRange");
+    const blurVal = document.getElementById("blurVal");
+    const scrimVal = document.getElementById("scrimVal");
+    const cardVal = document.getElementById("cardVal");
+
+    function applyGlass(blur, scrim, card) {
+      document.documentElement.style.setProperty("--glass-blur", `${blur}px`);
+      document.documentElement.style.setProperty("--scrim-alpha", (scrim / 100).toFixed(2));
+      document.documentElement.style.setProperty("--card-alpha", (card / 100).toFixed(2));
+      blurRange.value = blur; blurVal.textContent = `${blur}px`;
+      scrimRange.value = scrim; scrimVal.textContent = `${scrim}%`;
+      cardRange.value = card; cardVal.textContent = `${card}%`;
+      localStorage.setItem("hub_glass", JSON.stringify({ blur, scrim, card }));
+    }
+    const savedGlass = (() => {
+      try { return JSON.parse(localStorage.getItem("hub_glass") || "null"); } catch { return null; }
+    })();
+    applyGlass(
+      savedGlass ? savedGlass.blur : 10,
+      savedGlass ? savedGlass.scrim : 30,
+      savedGlass ? savedGlass.card : 64
+    );
+    [blurRange, scrimRange, cardRange].forEach(el => {
+      el.oninput = () => applyGlass(+blurRange.value, +scrimRange.value, +cardRange.value);
+    });
+    document.getElementById("wpResetGlassBtn").onclick = () => applyGlass(10, 30, 64);
+
+    function applyWallpaper(id, customDataUrl) {
+      currentWpId = id;
+      localStorage.setItem("hub_wp_id_v2", id);
+      if (id === "custom" && customDataUrl) {
+        localStorage.setItem("hub_wp_custom", customDataUrl);
+        wpLayer.style.backgroundImage = `url("${customDataUrl}")`;
+        document.body.classList.add("has-wp");
+      } else if (id === "custom") {
+        const saved = localStorage.getItem("hub_wp_custom");
+        if (saved) {
+          wpLayer.style.backgroundImage = `url("${saved}")`;
+          document.body.classList.add("has-wp");
+        }
+      } else {
+        const wp = WALLPAPERS.find(w => w.id === id) || WALLPAPERS[0];
+        if (wp.url) {
+          wpLayer.style.backgroundImage = `url("${wp.url}")`;
+          document.body.classList.add("has-wp");
+        } else {
+          wpLayer.style.backgroundImage = "none";
+          document.body.classList.remove("has-wp");
+        }
+      }
+      renderWpGrid();
+    }
+
+    function renderWpGrid() {
+      wpGrid.innerHTML = WALLPAPERS.map(w => `
+        <div class="wp-item ${currentWpId === w.id ? "active" : ""}" data-wp="${w.id}">
+          ${w.url
+            ? `<img class="wp-thumb" src="${w.url}" alt="${w.name}" loading="lazy" />`
+            : `<div class="wp-thumb" style="display:grid;place-items:center;color:#94a3b8;font-size:13px;">纯色背景</div>`}
+          <div style="padding:7px 8px;">
+            <div class="wp-label" style="padding:0;"><span>${w.name}</span><span class="tag">${w.tag}</span></div>
+            <button class="wp-apply-btn" type="button">${currentWpId === w.id ? "当前使用中" : "应用到主题"}</button>
+          </div>
+        </div>
+      `).join("");
+      wpGrid.querySelectorAll(".wp-item").forEach(el => {
+        el.onclick = () => applyWallpaper(el.dataset.wp);
+      });
+    }
+
+    document.getElementById("wpOpenBtn").onclick = () => wpMask.classList.add("open");
+    document.getElementById("wpClose").onclick = () => wpMask.classList.remove("open");
+    wpMask.onclick = e => { if (e.target === wpMask) wpMask.classList.remove("open"); };
+    document.getElementById("wpRandomBtn").onclick = () => {
+      const list = WALLPAPERS.filter(w => w.url);
+      const pick = list[Math.floor(Math.random() * list.length)];
+      applyWallpaper(pick.id);
+    };
+    const wpFileInput = document.getElementById("wpFileInput");
+    document.getElementById("wpLocalBtn").onclick = () => wpFileInput.click();
+    wpFileInput.onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => applyWallpaper("custom", ev.target.result);
+      reader.readAsDataURL(file);
+    };
+    applyWallpaper(currentWpId);
+
+    renderNav();
+    renderContent();
+  </script>
+</body>
+</html>
