@@ -375,6 +375,14 @@
       padding: 26px 28px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
     }
+    .modal.wide {
+      width: min(1140px, 96vw);
+      max-height: 90vh;
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
     .modal-head {
       display: flex;
       justify-content: space-between;
@@ -383,7 +391,26 @@
       border-bottom: 1px solid var(--border);
       padding-bottom: 14px;
       margin-bottom: 16px;
+      flex-shrink: 0;
     }
+    .modal-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .modal-action-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .modal-action-btn:hover { border-color: var(--accent); color: var(--accent); }
     .modal-close {
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -397,6 +424,114 @@
     }
     .modal-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .modal-body { font-size: 14.5px; line-height: 1.8; white-space: pre-wrap; }
+    .modal.wide .modal-body {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 22px;
+      white-space: normal;
+      overflow: hidden;
+      flex: 1;
+      min-height: 0;
+    }
+    .md-toc {
+      border-right: 1px solid var(--border);
+      padding-right: 14px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .md-toc-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+    .md-toc a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+    .md-toc a:hover { background: var(--surface-2); color: var(--accent); }
+    .md-toc a.h3 { padding-left: 18px; font-size: 12px; opacity: 0.88; }
+    .md-article {
+      overflow-y: auto;
+      padding-right: 8px;
+      font-size: 14.5px;
+      line-height: 1.8;
+    }
+    .md-article h1 { font-size: 22px; margin: 4px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .md-article h2 { font-size: 18px; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); color: var(--accent); }
+    .md-article h3 { font-size: 15.5px; margin: 18px 0 8px; }
+    .md-article h4 { font-size: 14.5px; margin: 14px 0 6px; }
+    .md-article p { margin: 8px 0; }
+    .md-article ul, .md-article ol { margin: 8px 0 12px 20px; }
+    .md-article li { margin: 4px 0; }
+    .md-article blockquote {
+      margin: 12px 0;
+      padding: 10px 14px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface-2);
+      border-radius: 0 8px 8px 0;
+      color: var(--muted);
+    }
+    .md-article code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--surface-2);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .md-article pre {
+      margin: 12px 0;
+      padding: 12px 14px;
+      background: rgba(2, 6, 23, 0.72);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+    .md-article pre code { background: transparent; padding: 0; color: inherit; }
+    .md-article table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13px;
+      display: block;
+      overflow-x: auto;
+    }
+    .md-article th, .md-article td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .md-article th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+    .md-article hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+    .md-check-item {
+      list-style: none;
+      margin-left: -18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .md-check-item input[type="checkbox"] {
+      margin-top: 5px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .md-check-item.checked > span { text-decoration: line-through; opacity: 0.6; }
+    @media (max-width: 820px) {
+      .modal.wide .modal-body { grid-template-columns: 1fr; }
+      .md-toc { display: none; }
+    }
 
     .empty {
       color: var(--muted);
@@ -475,13 +610,17 @@
   </main>
 
   <div class="modal-mask" id="modalMask">
-    <div class="modal">
+    <div class="modal" id="modalBox">
       <div class="modal-head">
         <div>
           <h2 id="modalTitle"></h2>
           <div class="modal-meta" id="modalMeta"></div>
         </div>
-        <button class="modal-close" id="modalClose">×</button>
+        <div class="modal-head-actions">
+          <button class="modal-action-btn" id="modalCopyBtn" style="display:none">📋 复制全文</button>
+          <a class="modal-action-btn" id="modalDlBtn" style="display:none" download>⬇️ 下载 .md</a>
+          <button class="modal-close" id="modalClose">×</button>
+        </div>
       </div>
       <div class="modal-body" id="modalBody"></div>
     </div>
@@ -554,6 +693,8 @@
       { cat: "ai", icon: "🛠️", title: "dsh-ops 工具包", desc: "DSH 底层操作工具包，减少 Token 消耗与耗时。", url: "https://github.com/T-Auto/dsh-ops", tags: ["收藏", "GitHub"] },
       { cat: "ai", icon: "🍀", title: "幸运可乐 AI 平台", desc: "支持写简历与多种 AI 工具。", url: "https://luckycola.com.cn/public/dist/#/", tags: ["收藏", "简历"] },
       { cat: "ai", icon: "🎨", title: "小说批量生图脚本", desc: "本机 D:\\Tools\\gcp-media-tools\\run_batch.cmd。", tags: ["本机脚本", "生图"], noteId: "note-ai-novel" },
+      { cat: "ai", icon: "🧙", title: "起点暗黑巫师流爆款拆书圣经", desc: "5部经典对标、前30章商业节拍、4组去AI腔活人改写、六步副职高潮模板与12条避坑雷区。", tags: ["网文拆书", "长文手册"], noteId: "note-wizard-bible" },
+      { cat: "ai", icon: "🧩", title: "Biz Novel Studio 知识库 RAG 切片版", desc: "专为向量检索分块的 6 大暗黑巫师流写作铁律，支持一键复制或下载直接导入知识库。", tags: ["RAG切片", "反AI规则"], noteId: "note-wizard-rag" },
       { cat: "ai", icon: "💳", title: "AICDKS 代充比价", desc: "ChatGPT / Gemini / Claude 成品号与代充比价。", url: "https://aicdks.com/", tags: ["收藏", "订阅"] },
       { cat: "ai", icon: "🩷", title: "PinkCard", desc: "AI 订阅海外礼品卡入口。", url: "https://pinkcard.cc/", tags: ["收藏", "订阅"] },
       { cat: "ai", icon: "🌙", title: "Kimi 智能助手", desc: "阿虚常推：超长文档阅读与中文问答。", url: "https://kimi.moonshot.cn/", tags: ["阿虚推荐", "AI"] },
@@ -626,12 +767,47 @@
       { cat: "fun", icon: "📸", title: "次元岛 Cosplay", desc: "Cosplay 图片与社区平台。", url: "http://www.cosplay8.com/index.html", tags: ["收藏", "二次元"] },
 
       // 机器人与专业
+      { cat: "robotics", icon: "🚀", title: "机器人工程全栈成长路线手册", desc: "24级大二→大四竞赛全年日历、三层技术栈、3套简历级开源作品集蓝图、STAR模板与可勾选18个月Checklist。", tags: ["核心手册", "可打卡"], noteId: "note-robotics-roadmap" },
+      { cat: "robotics", icon: "🪟", title: "Windows-MCP · Skydive 开源仓库", desc: "20轮极速桌面控制 Agent 重构（981× 帧差分、离线中英 OCR、3秒自动退控、30项属性测试）。", url: "https://github.com/26754369ww-lgtm/Windows-MCP-Skydive", tags: ["我的开源", "Agent"] },
       { cat: "robotics", icon: "👁️", title: "HALCON 文档", desc: "工业视觉图像处理算子查阅与实验参考。", url: "https://www.mvtec.com/doc/halcon/", tags: ["视觉", "专业"] },
       { cat: "robotics", icon: "🦾", title: "ROS 官方文档", desc: "机器人操作系统教程、TF 与仿真。", url: "https://docs.ros.org/", tags: ["ROS", "专业"] },
       { cat: "robotics", icon: "🔌", title: "ST / STM32 资源", desc: "STM32CubeMX、HAL 库与芯片手册。", url: "https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html", tags: ["STM32", "专业"] },
     ];
 
     const NOTES = [
+      {
+        id: "note-robotics-roadmap",
+        icon: "🤖",
+        title: "机器人工程专业全栈成长路线手册（大二→大四）",
+        date: "2026-12-29",
+        tags: ["机器人工程", "竞赛日历", "18个月打卡"],
+        summary: "575 行完整手册：高含金量竞赛全年日历、C++/ROS2/HALCON/具身三层技术栈、3 套含 RoboMCP-Arm 作品集蓝图、3 套 STAR 简历模板与可本地保存进度的 18 个月按月 Checklist。",
+        mdUrl: "./docs/robotics-roadmap.md",
+        dlName: "机器人工程专业全栈成长路线手册.md",
+        body: ""
+      },
+      {
+        id: "note-wizard-bible",
+        icon: "🧙",
+        title: "起点暗黑巫师流爆款前 30 章拆书圣经",
+        date: "2026-12-29",
+        tags: ["网文创作", "暗黑巫师流", "拆书"],
+        summary: "5 部经典对标矩阵、前 30 章商业签约节拍、4 组去 AI 腔活人改写示范、丹道×巫师副职六步高潮模板、400 万字步步升地图控盘与 12 条弃书雷区。",
+        mdUrl: "./docs/wizard-novel-bible.md",
+        dlName: "起点暗黑巫师流爆款拆书圣经.md",
+        body: ""
+      },
+      {
+        id: "note-wizard-rag",
+        icon: "🧩",
+        title: "Biz Novel Studio 知识库 RAG 切片版（暗黑巫师流铁律）",
+        date: "2026-12-29",
+        tags: ["Biz Novel Studio", "知识库", "RAG切片"],
+        summary: "每块 ≤350 字的结构化 RAG 检索切片（含黄金三章节拍、活人冷酷写法、副职六步模板、禁词红线、战力代价铁律与六种断章法），可直接下载上传知识库。",
+        mdUrl: "./docs/wizard-rag-chunks.md",
+        dlName: "BizNovelStudio_巫师流知识库切片.md",
+        body: ""
+      },
       {
         id: "note-welcome",
         icon: "🎉",
@@ -701,14 +877,186 @@ D:\\Tools\\gcp-server\\gcp-hy2-flclash.yaml`
 
     let currentCat = "all";
     let keyword = "";
+    const mdCache = {};
+    const modalBox = document.getElementById("modalBox");
+    const modalCopyBtn = document.getElementById("modalCopyBtn");
+    const modalDlBtn = document.getElementById("modalDlBtn");
 
-    function openNote(id) {
+    function escHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function inlineMd(s) {
+      let out = escHtml(s);
+      out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+      out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>');
+      return out;
+    }
+    function renderMarkdown(md, noteId) {
+      const lines = md.replace(/\r\n/g, "\n").split("\n");
+      const toc = [];
+      let html = "";
+      let inCode = false, codeLang = "", codeBuf = [];
+      let inUl = false, inOl = false, inTable = false, tableRows = [];
+      let checkIdx = 0;
+      const savedChecks = (() => {
+        try { return JSON.parse(localStorage.getItem("hub_checks_" + noteId) || "{}"); } catch { return {}; }
+      })();
+
+      const closeLists = () => {
+        if (inUl) { html += "</ul>"; inUl = false; }
+        if (inOl) { html += "</ol>"; inOl = false; }
+      };
+      const flushTable = () => {
+        if (!inTable) return;
+        const rows = tableRows.filter(r => !/^\|?\s*[:\-| ]+\s*\|?$/.test(r));
+        if (rows.length) {
+          html += "<table>";
+          rows.forEach((row, idx) => {
+            const cells = row.replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+            const tag = idx === 0 ? "th" : "td";
+            html += "<tr>" + cells.map(c => `<${tag}>${inlineMd(c)}</${tag}>`).join("") + "</tr>";
+          });
+          html += "</table>";
+        }
+        tableRows = [];
+        inTable = false;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.trim().startsWith("```")) {
+          closeLists(); flushTable();
+          if (!inCode) {
+            inCode = true; codeLang = line.trim().slice(3).trim(); codeBuf = [];
+          } else {
+            const cls = codeLang ? ` class="lang-${escHtml(codeLang)}"` : "";
+            html += `<pre><code${cls}>${escHtml(codeBuf.join("\n"))}</code></pre>`;
+            inCode = false; codeBuf = [];
+          }
+          continue;
+        }
+        if (inCode) { codeBuf.push(line); continue; }
+
+        if (/^\|.+\|$/.test(line.trim())) {
+          closeLists();
+          inTable = true;
+          tableRows.push(line.trim());
+          continue;
+        } else if (inTable) {
+          flushTable();
+        }
+
+        if (!line.trim()) { closeLists(); continue; }
+        if (/^---+$/.test(line.trim())) { closeLists(); html += "<hr/>"; continue; }
+
+        const hm = line.match(/^(#{1,4})\s+(.*)$/);
+        if (hm) {
+          closeLists();
+          const lvl = hm[1].length;
+          const rawTxt = hm[2].trim();
+          const hid = `md-h-${toc.length}`;
+          if (lvl === 2 || lvl === 3) toc.push({ id: hid, lvl, text: rawTxt.replace(/\*\*/g, "") });
+          html += `<h${lvl} id="${hid}">${inlineMd(rawTxt)}</h${lvl}>`;
+          continue;
+        }
+
+        if (line.trim().startsWith(">")) {
+          closeLists();
+          html += `<blockquote>${inlineMd(line.trim().replace(/^>\s?/, ""))}</blockquote>`;
+          continue;
+        }
+
+        const cm = line.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*)$/);
+        if (cm) {
+          if (inOl) { html += "</ol>"; inOl = false; }
+          if (!inUl) { html += "<ul>"; inUl = true; }
+          const idx = checkIdx++;
+          const checked = savedChecks[idx] !== undefined ? !!savedChecks[idx] : (cm[1].toLowerCase() === "x");
+          html += `<li class="md-check-item ${checked ? "checked" : ""}"><input type="checkbox" data-note="${noteId}" data-cidx="${idx}" ${checked ? "checked" : ""}/><span>${inlineMd(cm[2])}</span></li>`;
+          continue;
+        }
+
+        const um = line.match(/^\s*[-*•]\s+(.*)$/);
+        if (um) {
+          if (inOl) { html += "</ol>"; inOl = false; }
+          if (!inUl) { html += "<ul>"; inUl = true; }
+          html += `<li>${inlineMd(um[1])}</li>`;
+          continue;
+        }
+
+        const om = line.match(/^\s*\d+\.\s+(.*)$/);
+        if (om) {
+          if (inUl) { html += "</ul>"; inUl = false; }
+          if (!inOl) { html += "<ol>"; inOl = true; }
+          html += `<li>${inlineMd(om[1])}</li>`;
+          continue;
+        }
+
+        closeLists();
+        html += `<p>${inlineMd(line)}</p>`;
+      }
+      closeLists(); flushTable();
+
+      const tocHtml = toc.length
+        ? `<aside class="md-toc"><div class="md-toc-title">目录导航 (${toc.length})</div>${toc.map(t => `<a href="#${t.id}" class="h${t.lvl}" onclick="event.preventDefault();document.getElementById('${t.id}')?.scrollIntoView({behavior:'smooth'})">${escHtml(t.text)}</a>`).join("")}</aside>`
+        : `<aside class="md-toc"><div class="md-toc-title">文档概览</div><div style="color:var(--muted)">无二级目录</div></aside>`;
+      return `${tocHtml}<article class="md-article">${html}</article>`;
+    }
+
+    async function openNote(id) {
       const note = NOTES.find(n => n.id === id);
       if (!note) return;
       document.getElementById("modalTitle").textContent = `${note.icon} ${note.title}`;
       document.getElementById("modalMeta").textContent = `发布日期：${note.date} · ${note.tags.join(" / ")}`;
-      document.getElementById("modalBody").textContent = note.body;
-      modalMask.classList.add("open");
+      const bodyEl = document.getElementById("modalBody");
+
+      if (note.mdUrl) {
+        modalBox.classList.add("wide");
+        modalCopyBtn.style.display = "inline-block";
+        modalDlBtn.style.display = "inline-block";
+        modalDlBtn.href = note.mdUrl;
+        modalDlBtn.download = note.dlName || (note.id + ".md");
+        bodyEl.innerHTML = `<div style="padding:24px;color:var(--muted)">正在加载完整 Markdown 手册…</div>`;
+        modalMask.classList.add("open");
+        try {
+          if (!mdCache[note.id]) {
+            const res = await fetch(note.mdUrl);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            mdCache[note.id] = await res.text();
+          }
+          const rawMd = mdCache[note.id];
+          bodyEl.innerHTML = renderMarkdown(rawMd, note.id);
+          bodyEl.querySelectorAll('input[type="checkbox"][data-cidx]').forEach(cb => {
+            cb.onchange = () => {
+              const nid = cb.dataset.note;
+              const cidx = cb.dataset.cidx;
+              const store = (() => { try { return JSON.parse(localStorage.getItem("hub_checks_" + nid) || "{}"); } catch { return {}; } })();
+              store[cidx] = cb.checked;
+              localStorage.setItem("hub_checks_" + nid, JSON.stringify(store));
+              cb.closest("li")?.classList.toggle("checked", cb.checked);
+            };
+          });
+          modalCopyBtn.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(rawMd);
+              modalCopyBtn.textContent = "✅ 已复制全部 Markdown";
+              setTimeout(() => modalCopyBtn.textContent = "📋 复制全文", 2000);
+            } catch {
+              modalCopyBtn.textContent = "⚠️ 复制失败，请点下载";
+            }
+          };
+        } catch (err) {
+          bodyEl.textContent = `加载文档失败：${err.message}`;
+        }
+      } else {
+        modalBox.classList.remove("wide");
+        modalCopyBtn.style.display = "none";
+        modalDlBtn.style.display = "none";
+        bodyEl.textContent = note.body;
+        modalMask.classList.add("open");
+      }
     }
     document.getElementById("modalClose").onclick = () => modalMask.classList.remove("open");
     modalMask.onclick = e => { if (e.target === modalMask) modalMask.classList.remove("open"); };
